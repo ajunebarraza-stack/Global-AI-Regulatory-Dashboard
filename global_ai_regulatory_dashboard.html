@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Global AI Regulatory Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0d1117;
+      --bg2:       #161b22;
+      --bg3:       #21262d;
+      --border:    #30363d;
+      --text:      #e6edf3;
+      --text-muted:#8b949e;
+      --fed:       #3b82f6;
+      --fed-dim:   #1d4ed850;
+      --state:     #f59e0b;
+      --state-dim: #b4530850;
+      --eu:        #10b981;
+      --eu-dim:    #065f4650;
+      --korea:     #f43f5e;
+      --korea-dim: #9f123950;
+      --accent:    #58a6ff;
+      --radius:    8px;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    .container { max-width: 1300px; margin: 0 auto; padding: 0 24px; }
+
+    /* Header */
+    .site-header {
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+      padding: 28px 0;
+    }
+    .header-inner {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .header-eyebrow {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+    .header-title {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .header-sub {
+      font-size: 14px;
+      color: var(--text-muted);
+      max-width: 700px;
+    }
+    .jurisdiction-pills {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+    .j-pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .j-pill.fed   { background: var(--fed-dim); color: var(--fed); border: 1px solid var(--fed); }
+    .j-pill.state { background: var(--state-dim); color: var(--state); border: 1px solid var(--state); }
+    .j-pill.eu    { background: var(--eu-dim); color: var(--eu); border: 1px solid var(--eu); }
+    .j-pill.korea { background: var(--korea-dim); color: var(--korea); border: 1px solid var(--korea); }
+
+    /* Pedagogical notes */
+    .note-box {
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      margin: 24px 0;
+      border-left: 4px solid;
+    }
+    .note-box.process {
+      background: #1c2128;
+      border-color: var(--accent);
+    }
+    .note-box.pedagogy {
+      background: #1c2128;
+      border-color: var(--eu);
+    }
+    .note-box h3 {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 10px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .note-box.process h3 { color: var(--accent); }
+    .note-box.pedagogy h3 { color: var(--eu); }
+    .note-box p, .note-box li { font-size: 13.5px; color: var(--text-muted); line-height: 1.7; }
+    .note-box ul { padding-left: 20px; margin-top: 6px; }
+    .note-box li + li { margin-top: 4px; }
+
+    /* Filter tabs */
+    .filter-section {
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .filter-tabs {
+      display: flex;
+      gap: 0;
+      overflow-x: auto;
+    }
+    .filter-tab {
+      padding: 14px 22px;
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      border-bottom: 3px solid transparent;
+      transition: all 0.18s;
+      white-space: nowrap;
+    }
+    .filter-tab:hover { color: var(--text); }
+    .filter-tab.active.all    { color: var(--text); border-color: var(--accent); }
+    .filter-tab.active.fed    { color: var(--fed); border-color: var(--fed); }
+    .filter-tab.active.state  { color: var(--state); border-color: var(--state); }
+    .filter-tab.active.eu     { color: var(--eu); border-color: var(--eu); }
+    .filter-tab.active.korea  { color: var(--korea); border-color: var(--korea); }
+
+    /* Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin: 28px 0;
+    }
+    .stat-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+    .stat-number {
+      font-size: 36px;
+      font-weight: 700;
+      line-height: 1;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 6px;
+      font-weight: 500;
+    }
+    .stat-card.fed .stat-number   { color: var(--fed); }
+    .stat-card.state .stat-number { color: var(--state); }
+    .stat-card.eu .stat-number    { color: var(--eu); }
+    .stat-card.korea .stat-number { color: var(--korea); }
+    .stat-card.total .stat-number { color: var(--text); }
+
+    /* Charts */
+    .charts-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 20px;
+      margin: 28px 0;
+    }
+    @media (max-width: 900px) {
+      .charts-row { grid-template-columns: 1fr; }
+    }
+    .chart-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+    .chart-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 20px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .chart-wrap { position: relative; }
+    .chart-wrap.bar-chart { height: 280px; }
+    .chart-wrap.horiz-chart { height: 320px; }
+
+    /* Comparison matrix */
+    .section-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin: 32px 0 16px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .matrix-wrap {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: auto;
+      margin-bottom: 28px;
+    }
+    .matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .matrix-table th, .matrix-table td {
+      padding: 14px 18px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    .matrix-table th {
+      background: var(--bg3);
+      font-weight: 600;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+    }
+    .matrix-table th.fed   { color: var(--fed); }
+    .matrix-table th.state { color: var(--state); }
+    .matrix-table th.eu    { color: var(--eu); }
+    .matrix-table th.korea { color: var(--korea); }
+    .matrix-table th.dim   { color: var(--text-muted); }
+    .matrix-table tr:last-child td { border-bottom: none; }
+    .matrix-table tr:hover td { background: rgba(255,255,255,0.02); }
+    .matrix-table td { color: var(--text-muted); line-height: 1.5; }
+    .matrix-table td:first-child { color: var(--text); font-weight: 500; min-width: 180px; }
+    .matrix-table td.fed-cell   { border-left: 2px solid var(--fed); }
+    .matrix-table td.state-cell { border-left: 2px solid var(--state); }
+    .matrix-table td.eu-cell    { border-left: 2px solid var(--eu); }
+    .matrix-table td.korea-cell { border-left: 2px solid var(--korea); }
+    .tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      margin: 2px 2px 2px 0;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .tag.green  { background: #134e2a; color: #4ade80; }
+    .tag.amber  { background: #451a03; color: #fbbf24; }
+    .tag.red    { background: #4c0519; color: #fb7185; }
+    .tag.blue   { background: #1e3a5f; color: #93c5fd; }
+    .tag.gray   { background: #2d333b; color: #8b949e; }
+
+    /* Timeline */
+    .timeline-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 32px 0 16px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .timeline-controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .approach-filter {
+      font-size: 12px;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 6px;
+      padding: 5px 10px;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .approach-filter.active { background: var(--bg3); color: var(--text); border-color: var(--accent); }
+    #timeline-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 32px; }
+    .tl-item {
+      display: flex;
+      gap: 16px;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      cursor: pointer;
+      transition: all 0.15s;
+      align-items: flex-start;
+    }
+    .tl-item:hover { border-color: #58a6ff55; background: #161b2299; transform: translateX(2px); }
+    .tl-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      margin-top: 5px;
+    }
+    .tl-date {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      margin-top: 1px;
+      min-width: 80px;
+    }
+    .tl-content { flex: 1; min-width: 0; }
+    .tl-title { font-size: 13.5px; font-weight: 500; color: var(--text); }
+    .tl-meta { font-size: 11.5px; color: var(--text-muted); margin-top: 3px; }
+    .tl-badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 20px;
+      white-space: nowrap;
+      font-family: 'JetBrains Mono', monospace;
+      flex-shrink: 0;
+      align-self: flex-start;
+    }
+    .tl-badge.fed   { background: var(--fed-dim); color: var(--fed); }
+    .tl-badge.state { background: var(--state-dim); color: var(--state); }
+    .tl-badge.eu    { background: var(--eu-dim); color: var(--eu); }
+    .tl-badge.korea { background: var(--korea-dim); color: var(--korea); }
+    .tl-future { opacity: 0.55; border-style: dashed; }
+
+    /* Modal */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 620px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 24px 24px 0;
+      gap: 16px;
+    }
+    .modal-title { font-size: 17px; font-weight: 600; }
+    .modal-close {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 22px;
+      cursor: pointer;
+      line-height: 1;
+      flex-shrink: 0;
+      padding: 0 4px;
+    }
+    .modal-close:hover { color: var(--text); }
+    .modal-body { padding: 16px 24px 24px; }
+    .modal-field { margin-top: 14px; }
+    .modal-field-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+      margin-bottom: 4px;
+    }
+    .modal-field-value { font-size: 13.5px; color: var(--text); }
+    .modal-divider { height: 1px; background: var(--border); margin: 18px 0 0; }
+    .modal-field.summary .modal-field-value { color: var(--text-muted); line-height: 1.7; }
+    .modal-link {
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 12.5px;
+    }
+    .modal-link:hover { text-decoration: underline; }
+
+    /* Pagination */
+    .pagination {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+      margin: 16px 0 32px;
+    }
+    .page-btn {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 7px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .page-btn:hover { border-color: var(--accent); color: var(--text); }
+    .page-btn.active { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 600; }
+    #page-info { font-size: 13px; color: var(--text-muted); }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 24px 0;
+      color: var(--text-muted);
+      font-size: 12px;
+      margin-top: 20px;
+    }
+    footer .container { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  </style>
+</head>
+<body>
+
+<!-- ───────────────── HEADER ───────────────── -->
+<header class="site-header">
+  <div class="container">
+    <div class="header-inner">
+      <span class="header-eyebrow">Comparative AI Governance · Agentic Research System</span>
+      <h1 class="header-title">Global AI Regulatory Dashboard</h1>
+      <p class="header-sub">A comparative tracker of AI regulatory activity across U.S. federal, U.S. state, European Union, and South Korean jurisdictions, 2024–2027.</p>
+      <div class="jurisdiction-pills">
+        <span class="j-pill fed">U.S. Federal</span>
+        <span class="j-pill state">U.S. States</span>
+        <span class="j-pill eu">European Union</span>
+        <span class="j-pill korea">South Korea</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ───────────────── NOTE 1 ───────────────── -->
+<div class="container">
+  <div class="note-box process" style="margin-top:28px">
+    <h3>How this dashboard was built</h3>
+    <p>This tracker was constructed entirely by an agentic AI system (Claude Sonnet 4.6) using three parallel data pipelines: (1) live API calls to the Federal Register API retrieving 1,805 unique AI-related U.S. federal documents published January 2024 – April 2026, filtered to key policy-shaping actions; (2) knowledge synthesis of EU AI Act implementation milestones, GPAI governance timeline, and member-state designation status; and (3) structured extraction of South Korean AI Basic Act provisions, Korean enforcement decree development, and comparative jurisdictional analysis. U.S. state data was compiled from enrolled bill tracking across Colorado, California, Illinois, Texas, and NYC. No human analyst curated the initial data collection. The comparative framing — mapping heterogeneous legal instruments (executive orders, regulations, framework laws, municipal codes) onto a common taxonomy of regulatory approaches — was performed automatically through classification against a nine-category typology. This demonstrates both the capability and the limits of agentic analysis: the taxonomy and classification choices embed theoretical assumptions that would require human expert review before academic use.</p>
+  </div>
+</div>
+
+<!-- ───────────────── FILTER TABS ───────────────── -->
+<div class="filter-section">
+  <div class="container">
+    <div class="filter-tabs" id="filter-tabs">
+      <button class="filter-tab active all" data-filter="all">All Jurisdictions</button>
+      <button class="filter-tab fed"   data-filter="us_fed">U.S. Federal</button>
+      <button class="filter-tab state" data-filter="us_state">U.S. States</button>
+      <button class="filter-tab eu"    data-filter="eu">European Union</button>
+      <button class="filter-tab korea" data-filter="korea">South Korea</button>
+    </div>
+  </div>
+</div>
+
+<!-- ───────────────── MAIN CONTENT ───────────────── -->
+<div class="container">
+
+  <!-- Stats -->
+  <div class="stats-grid" id="stats-grid">
+    <div class="stat-card total">
+      <div class="stat-number" id="stat-total">—</div>
+      <div class="stat-label">Total Regulatory Actions</div>
+    </div>
+    <div class="stat-card fed">
+      <div class="stat-number" id="stat-fed">—</div>
+      <div class="stat-label">U.S. Federal Actions</div>
+    </div>
+    <div class="stat-card state">
+      <div class="stat-number" id="stat-state">—</div>
+      <div class="stat-label">State Laws / Actions</div>
+    </div>
+    <div class="stat-card eu">
+      <div class="stat-number" id="stat-eu">—</div>
+      <div class="stat-label">EU Milestones</div>
+    </div>
+    <div class="stat-card korea">
+      <div class="stat-number" id="stat-korea">—</div>
+      <div class="stat-label">South Korea Actions</div>
+    </div>
+    <div class="stat-card total">
+      <div class="stat-number" style="color:#f59e0b">3</div>
+      <div class="stat-label">Comprehensive Framework Laws Enacted</div>
+    </div>
+    <div class="stat-card total">
+      <div class="stat-number" style="color:#10b981">1,200+</div>
+      <div class="stat-label">State AI Bills Introduced (2025)</div>
+    </div>
+    <div class="stat-card total">
+      <div class="stat-number" style="color:#10b981">145</div>
+      <div class="stat-label">State AI Bills Enacted (2025)</div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="charts-row">
+    <div class="chart-card">
+      <div class="chart-title">Regulatory Actions by Quarter &amp; Jurisdiction</div>
+      <div class="chart-wrap bar-chart">
+        <canvas id="timelineChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Regulatory Approach Distribution</div>
+      <div class="chart-wrap horiz-chart">
+        <canvas id="approachChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Comparison Matrix -->
+  <div class="section-title">Jurisdiction Comparison Matrix</div>
+  <div class="matrix-wrap">
+    <table class="matrix-table">
+      <thead>
+        <tr>
+          <th class="dim">Dimension</th>
+          <th class="fed">U.S. Federal</th>
+          <th class="state">U.S. States</th>
+          <th class="eu">European Union</th>
+          <th class="korea">South Korea</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Legal Instrument</td>
+          <td class="fed-cell">Executive Orders, Federal Rules (APA), Agency Guidance, National Security Memos</td>
+          <td class="state-cell">State Statutes, Municipal Ordinances, AG enforcement actions</td>
+          <td class="eu-cell">EU Regulation (directly applicable), implementing acts, delegated regulations, voluntary codes</td>
+          <td class="korea-cell">Framework Act (statute), Presidential Enforcement Decree, MSIT ministerial guidelines</td>
+        </tr>
+        <tr>
+          <td>Risk Classification Approach</td>
+          <td class="fed-cell">No formal tiered-risk framework; sector-specific agency rules; compute thresholds for BIS export controls</td>
+          <td class="state-cell">Colorado &amp; Texas: "high-risk AI systems" (sector-defined); California: compute/capability thresholds for frontier models (SB 53); NYC: automated employment decision tools</td>
+          <td class="eu-cell">Four tiers: Unacceptable Risk (banned) → High-Risk (Annex III/I) → Transparency-only → Minimal Risk; GPAI systemic risk at 10²⁵ FLOPs</td>
+          <td class="korea-cell">Two primary categories: High-Impact AI (sector &amp; rights-based) + High-Performance AI (compute threshold, set by Decree); General-Purpose AI obligations separate</td>
+        </tr>
+        <tr>
+          <td>Regulatory Posture</td>
+          <td class="fed-cell">
+            <span class="tag blue">Biden (2024): Precautionary</span>
+            <span class="tag amber">Trump (2025–): Pro-innovation, anti-regulatory; deregulation emphasis</span>
+          </td>
+          <td class="state-cell">Mixed: CA leans precautionary on safety; CO &amp; TX comprehensive but business-accommodating; federal-state tension rising post-EO 14365</td>
+          <td class="eu-cell"><span class="tag red">Risk-based, rights-protective; most burdensome compliance regime globally</span></td>
+          <td class="korea-cell"><span class="tag green">Framework/principles-based; lighter touch than EU; faster deployment with voluntary sector guidelines</span></td>
+        </tr>
+        <tr>
+          <td>Enforcement Mechanism</td>
+          <td class="fed-cell">FTC, CFPB, SEC (sector agencies); no dedicated AI agency; AI Litigation Task Force (2025) to challenge state laws; EO enforcement via OMB directives to agencies</td>
+          <td class="state-cell">State AGs (CO, TX, IL); DCWP in NYC; private rights of action vary; CO has no private right; TX AG enforcement only</td>
+          <td class="eu-cell">EU AI Office (GPAI/systemic risk); National Competent Authorities (high-risk); Joint AI Board (coordination); European Data Protection Board involvement; penalties up to 7% global turnover</td>
+          <td class="korea-cell">MSIT (lead authority); investigation bodies; maximum statutory fine ~KRW 30M (~$21K) — substantially lower than EU; one-year grace period from Jan 2026</td>
+        </tr>
+        <tr>
+          <td>Extraterritorial Reach</td>
+          <td class="fed-cell">BIS Export Controls (outbound AI chip/model controls); limited inbound extraterritoriality; AI Diffusion Rule restricts foreign access to U.S. AI models</td>
+          <td class="state-cell">Applied to services "offered to" or "affecting" state residents regardless of company location; de facto global compliance pressure for large platforms</td>
+          <td class="eu-cell"><span class="tag red">Strong: applies to any AI deployed in EU regardless of provider location; authorized representative required for non-EU providers of high-risk AI</span></td>
+          <td class="korea-cell">Applies to foreign AI services affecting Korean users; extraterritorial scope for high-impact + high-performance AI; domestic representative requirement pending Decree</td>
+        </tr>
+        <tr>
+          <td>Key Structural Tension</td>
+          <td class="fed-cell">Biden→Trump policy inversion: from safety-first EO 14110 to deregulation EO 14179; executive instability vs. durable agency rulemaking; federal-state preemption conflict</td>
+          <td class="state-cell">Federal preemption threat (EO 14365 + AI Litigation Task Force); patchwork jurisdiction vs. calls for national standard; industry forum-shopping between states</td>
+          <td class="eu-cell">Innovation burden vs. rights protection; SME compliance cost; Digital Omnibus simplification pressure; member state designation delays threatening 2026 enforcement readiness</td>
+          <td class="korea-cell">Framework law vs. operative detail (delegated to Decree); penalty levels too low for large platforms; tension between tech-export ambition and domestic AI governance</td>
+        </tr>
+        <tr>
+          <td>Timeline to Full Enforcement</td>
+          <td class="fed-cell">No unified timeline; sector-by-sector rulemaking; some agency rules already in force (CFPB, FTC guidance)</td>
+          <td class="state-cell">Patchwork: NYC in force since 2023; CO, TX, IL: Jan–Jun 2026; CA SB 53: Jan 2026; Colorado and Texas: Jan 2026</td>
+          <td class="eu-cell">Feb 2025 (prohibited practices) → Aug 2025 (GPAI) → <strong>Aug 2026</strong> (high-risk, Annex III) → Aug 2027 (Annex I sectoral)</td>
+          <td class="korea-cell"><strong>Jan 22, 2026</strong> (Act in force) → ongoing Decree implementation; 1-year grace period for many obligations → Jan 2027 effective compliance for many provisions</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Timeline -->
+  <div class="timeline-header">
+    <div class="section-title" style="margin:0">Regulatory Timeline</div>
+    <div class="timeline-controls">
+      <select class="approach-filter" id="approach-select">
+        <option value="all">All Approaches</option>
+        <option value="Comprehensive Framework">Comprehensive Framework</option>
+        <option value="Deregulation &amp; Innovation">Deregulation &amp; Innovation</option>
+        <option value="Consumer Protection">Consumer Protection</option>
+        <option value="Disclosure &amp; Transparency">Disclosure &amp; Transparency</option>
+        <option value="Export Controls &amp; Security">Export Controls &amp; Security</option>
+        <option value="Standards &amp; Frameworks">Standards &amp; Frameworks</option>
+        <option value="Sector-Specific Rules">Sector-Specific Rules</option>
+        <option value="Institutional Setup">Institutional Setup</option>
+        <option value="Enforcement &amp; Litigation">Enforcement &amp; Litigation</option>
+      </select>
+    </div>
+  </div>
+
+  <div id="timeline-list"></div>
+  <div class="pagination" id="pagination"></div>
+
+  <!-- Pedagogical Note 2 -->
+  <div class="note-box pedagogy">
+    <h3>For students and analysts: what to notice</h3>
+    <ul>
+      <li><strong>The U.S. administration shift.</strong> The Biden administration's EO 14110 (October 2023) established a precautionary, safety-first framework with mandatory agency inventories and risk assessments. Trump's EO 14179 (January 23, 2025) revoked it entirely, reframing federal AI policy around innovation promotion and removing regulatory barriers. Yet much of the underlying agency-level rulemaking (CFPB, FTC, SEC) persists, because executive orders cannot unilaterally rescind APA-process regulations. Watch how the 2025 America's AI Action Plan and the "Preventing Woke AI" order operate alongside durable sectoral rules.</li>
+      <li><strong>The federal-state preemption conflict.</strong> EO 14365 (December 2025) and the AI Litigation Task Force signal that the Trump administration intends to challenge state AI laws it views as innovation-inhibiting — but the federal government cannot preempt state law by executive order alone; that requires an act of Congress. The legal basis for preemption claims is contested. Colorado, Texas, and California's laws currently remain in force pending any congressional action.</li>
+      <li><strong>Convergence on "high-risk" categorization.</strong> Despite their differences, the EU AI Act, the Korean AI Basic Act, Colorado SB 24-205, and Texas TRAIGA all independently converged on a tiered risk architecture that designates AI in employment, healthcare, financial services, education, and law enforcement as "high-risk" requiring special obligations. This cross-jurisdictional consensus was not coordinated — it reflects shared underlying intuitions about where AI harm is most likely and most severe.</li>
+      <li><strong>The enforcement gap.</strong> The EU AI Act's penalties reach 7% of global annual turnover — potentially billions for large AI companies. South Korea's maximum statutory fine under the AI Basic Act is approximately $21,000 USD. This is not a drafting error: it reflects Korea's framework law model, in which the statute sets principles and detailed sanctions flow from subordinate decrees and sector-specific laws. But it does create a structurally weaker deterrence regime, especially for large foreign providers. Compare both to the U.S. approach, where no unified AI enforcement authority exists and penalties are fragmented across dozens of sector regulators.</li>
+    </ul>
+  </div>
+
+</div><!-- end container -->
+
+<!-- ───────────────── MODAL ───────────────── -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal" id="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title"></div>
+      <button class="modal-close" id="modal-close">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-divider"></div>
+      <div class="modal-field">
+        <div class="modal-field-label">Jurisdiction</div>
+        <div class="modal-field-value" id="modal-jurisdiction"></div>
+      </div>
+      <div class="modal-field">
+        <div class="modal-field-label">Issuing Body</div>
+        <div class="modal-field-value" id="modal-body-field"></div>
+      </div>
+      <div class="modal-field">
+        <div class="modal-field-label">Date</div>
+        <div class="modal-field-value" id="modal-date"></div>
+      </div>
+      <div class="modal-field">
+        <div class="modal-field-label">Regulatory Approach</div>
+        <div class="modal-field-value" id="modal-approach"></div>
+      </div>
+      <div class="modal-field">
+        <div class="modal-field-label">Instrument Type</div>
+        <div class="modal-field-value" id="modal-type"></div>
+      </div>
+      <div class="modal-divider"></div>
+      <div class="modal-field summary">
+        <div class="modal-field-label">Summary</div>
+        <div class="modal-field-value" id="modal-summary"></div>
+      </div>
+      <div class="modal-field" id="modal-url-field" style="margin-top:16px">
+        <a class="modal-link" id="modal-url" target="_blank" rel="noopener noreferrer"></a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="container">
+    <span>Global AI Regulatory Dashboard · Built by Claude Sonnet 4.6 (Anthropic) · Data: Federal Register API, EU Official Journal, Korean National Assembly, State Legislature records · April 2026</span>
+    <span>Federal Register API: 1,805 documents retrieved · Filtered to key AI governance actions</span>
+  </div>
+</footer>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════════════════
+const ACTIONS = [
+
+  // ── U.S. FEDERAL ─────────────────────────────────────────
+
+  { id:'uf01', jurisdiction:'us_fed', date:'2024-01-15', title:'EO 14110 Implementation Deadlines Begin',
+    body:'White House / Federal Agencies', approach:'Standards & Frameworks', type:'Executive Order Implementation',
+    future:false,
+    summary:'Implementation deadlines from Biden Executive Order 14110 (October 2023, "Safe, Secure, and Trustworthy AI") begin taking effect in January 2024. Agencies were required to complete AI use-case inventories, appoint Chief AI Officers, and submit safety assessments to OMB. Marked the high-water mark of the Biden precautionary AI governance framework before its revocation in January 2025.',
+    url:'' },
+
+  { id:'uf02', jurisdiction:'us_fed', date:'2024-03-28', title:'OMB M-24-10: Advancing Governance, Innovation, and Risk Management for Agency AI',
+    body:'Office of Management and Budget (OMB)', approach:'Institutional Setup', type:'OMB Policy Memorandum',
+    future:false,
+    summary:'OMB Memorandum M-24-10 directed all federal agencies to implement minimum AI governance practices by December 2024: designate Chief AI Officers, establish AI governance boards, conduct AI impact assessments for rights-impacting AI, and maintain public inventories of AI use cases. The first government-wide binding AI governance directive for federal agencies.',
+    url:'https://www.whitehouse.gov/wp-content/uploads/2024/03/M-24-10-Advancing-Governance-Innovation-and-Risk-Management-for-Agency-Use-of-Artificial-Intelligence.pdf' },
+
+  { id:'uf03', jurisdiction:'us_fed', date:'2024-04-26', title:'NIST AI 600-1: Generative AI Profile',
+    body:'National Institute of Standards and Technology (NIST)', approach:'Standards & Frameworks', type:'Technical Standard',
+    future:false,
+    summary:'NIST published the Artificial Intelligence Risk Management Framework: Generative AI Profile (NIST AI 600-1), providing a companion framework to the AI RMF 1.0 specifically addressing risks unique to generative AI systems: confabulation, data poisoning, homogenization, data privacy, and abuse. Voluntary but widely adopted as a compliance reference by federal agencies and private sector.',
+    url:'https://airc.nist.gov/Docs/1' },
+
+  { id:'uf04', jurisdiction:'us_fed', date:'2024-04-17', title:'CFPB Circular 2023-03: AI Adverse Action Notices',
+    body:'Consumer Financial Protection Bureau (CFPB)', approach:'Sector-Specific Rules', type:'Agency Circular / Rule',
+    future:false,
+    summary:'CFPB Circular confirms that creditors using algorithmic credit models must provide specific, accurate reasons for adverse actions under ECOA and FCRA — generic reasons citing "credit model output" are insufficient. Forces financial institutions using black-box AI credit scoring to explain decisions in human-understandable terms. Operationalized via the Federal Register.',
+    url:'https://www.federalregister.gov/documents/2024/04/17/2024-08074/consumer-financial-protection-circular-2023-03' },
+
+  { id:'uf05', jurisdiction:'us_fed', date:'2024-08-05', title:'FCC Proposed Rule: AI Disclosure in Political Ads',
+    body:'Federal Communications Commission (FCC)', approach:'Disclosure & Transparency', type:'Proposed Rule (NPRM)',
+    future:false,
+    summary:'FCC notice of proposed rulemaking requiring broadcasters and cable operators to disclose when AI-generated content is used in political advertising. Would require stations to inquire whether political ad content was AI-generated and disclose this information to viewers. Part of broader FCC examination of AI in broadcasting.',
+    url:'https://www.federalregister.gov/documents/2024/08/05/2024-16784/disclosure-and-transparency-of-artificial-intelligence-generated-content-in-political-advertisements' },
+
+  { id:'uf06', jurisdiction:'us_fed', date:'2024-09-11', title:'BIS NPRM: Reporting Requirements for Advanced AI Model Development',
+    body:'Bureau of Industry and Security (BIS), Commerce Dept.', approach:'Export Controls & Security', type:'Proposed Rule (NPRM)',
+    future:false,
+    summary:'BIS proposed rule under the Defense Production Act requiring developers of the most powerful AI models (above a compute threshold) to report development activities to the federal government. Would capture companies training foundation models at scale, requiring advance notice of training runs and model capabilities. A national security-driven visibility mechanism.',
+    url:'https://www.federalregister.gov/documents/2024/09/11/2024-20430/establishment-of-reporting-requirements-for-the-development-of-advanced-artificial-intelligence' },
+
+  { id:'uf07', jurisdiction:'us_fed', date:'2024-09-10', title:'FCC NPRM: AI in Robocalls and Consumer Protection',
+    body:'Federal Communications Commission (FCC)', approach:'Consumer Protection', type:'Proposed Rule (NPRM)',
+    future:false,
+    summary:'FCC proposed rules addressing AI-generated voice calls and robotexts, including whether to require disclosure when AI voices are used in robocalls and whether to strengthen TCPA protections against AI-facilitated communications. Responds to rapid rise in AI voice cloning scams and AI-generated political robocalls.',
+    url:'https://www.federalregister.gov/documents/2024/09/10/2024-20318/implications-of-artificial-intelligence-technologies-on-protecting-consumers-from-unwanted-robocalls' },
+
+  { id:'uf08', jurisdiction:'us_fed', date:'2024-10-24', title:'National Security Memorandum on AI (NSM-16)',
+    body:'National Security Council / White House', approach:'Export Controls & Security', type:'National Security Memorandum',
+    future:false,
+    summary:'Biden administration NSM-16 directed the Intelligence Community and Defense Department to accelerate AI adoption for national security purposes while managing AI risks. Classified provisions; unclassified fact sheet emphasized ensuring U.S. AI models used for intelligence and defense comply with safety and security standards. Directed NIST to develop AI safety standards relevant to national security contexts.',
+    url:'' },
+
+  { id:'uf09', jurisdiction:'us_fed', date:'2024-11-12', title:'CFPB Circular 2024-06: Algorithmic Scores in Hiring Background Checks',
+    body:'Consumer Financial Protection Bureau (CFPB)', approach:'Sector-Specific Rules', type:'Agency Circular',
+    future:false,
+    summary:'CFPB circular clarifying that AI-generated "background dossiers" and algorithmic scores used in consumer reporting for hiring, housing, and credit decisions are subject to the Fair Credit Reporting Act. Companies using AI to compile consumer reports or score applicants must provide adverse action notices, dispute rights, and accuracy obligations — even if they claim their output is not a "consumer report."',
+    url:'https://www.federalregister.gov/documents/2024/11/12/2024-26249/consumer-financial-protection-circular-2024-06-background-dossiers-and-algorithmic-scores-for-hiring' },
+
+  { id:'uf10', jurisdiction:'us_fed', date:'2025-01-15', title:'BIS Final Rule: Framework for Artificial Intelligence Diffusion (AI Diffusion Rule)',
+    body:'Bureau of Industry and Security (BIS), Commerce Dept.', approach:'Export Controls & Security', type:'Final Rule',
+    future:false,
+    summary:'Final rule establishing a tiered export control framework for advanced AI chips and model weights. Creates three tiers of countries: close allies (Tier 1, unrestricted), broader partners (Tier 2, caps on chip imports), and adversaries/restricted countries (Tier 3, near-total restrictions). Targets preventing China and other adversaries from acquiring or developing frontier AI capabilities. Most significant U.S. AI export control action to date.',
+    url:'https://www.federalregister.gov/documents/2025/01/15/2025-00636/framework-for-artificial-intelligence-diffusion' },
+
+  { id:'uf11', jurisdiction:'us_fed', date:'2025-01-17', title:'EO: Advancing U.S. Leadership in AI Infrastructure',
+    body:'Executive Office of the President', approach:'Deregulation & Innovation', type:'Executive Order',
+    future:false,
+    summary:'Late Biden administration executive order directing agencies to make federal land and permits available for AI data center construction, prioritize AI infrastructure investment in permitting processes, and accelerate environmental review for AI compute infrastructure. Framed as necessary to maintain U.S. leadership against China.',
+    url:'https://www.federalregister.gov/documents/2025/01/17/2025-01279/advancing-united-states-leadership-in-artificial-intelligence-infrastructure' },
+
+  { id:'uf12', jurisdiction:'us_fed', date:'2025-01-23', title:'EO 14179: Removing Barriers to American Leadership in AI (Revokes Biden EO 14110)',
+    body:'Executive Office of the President (Trump)', approach:'Deregulation & Innovation', type:'Executive Order',
+    future:false,
+    summary:'President Trump\'s first major AI executive order revoked Biden\'s EO 14110 ("Safe, Secure, and Trustworthy AI") and all related OMB guidance. Directed OSTP and OMB to identify and remove federal regulatory barriers to AI development. Established the AI Action Plan process and signaled the administration\'s pro-innovation, anti-regulatory posture. Marks the sharpest single-day shift in U.S. AI governance posture in the dataset.',
+    url:'https://www.federalregister.gov/documents/2025/01/31/2025-02172/removing-barriers-to-american-leadership-in-artificial-intelligence' },
+
+  { id:'uf13', jurisdiction:'us_fed', date:'2025-02-06', title:'AI Action Plan RFI: Request for Information on U.S. AI Priorities',
+    body:'Office of Science and Technology Policy (OSTP)', approach:'Standards & Frameworks', type:'Request for Information',
+    future:false,
+    summary:'OSTP and NIST issued a Request for Information soliciting public comment on priorities for America\'s AI Action Plan, mandated by EO 14179. Sought input on reducing regulatory barriers, accelerating AI R&D, protecting IP, and ensuring AI safety through voluntary standards rather than mandates. Over 10,000 public comments received.',
+    url:'' },
+
+  { id:'uf14', jurisdiction:'us_fed', date:'2025-04-28', title:'EO: Advancing Artificial Intelligence Education for American Youth',
+    body:'Executive Office of the President (Trump)', approach:'Standards & Frameworks', type:'Executive Order',
+    future:false,
+    summary:'Executive order directing the Department of Education and other agencies to prioritize AI literacy in K-12 and higher education, establish a Presidential AI Challenge for students, and develop AI workforce training programs. Part of a broader administration agenda to maintain U.S. human capital advantage in AI.',
+    url:'https://www.federalregister.gov/documents/2025/04/28/2025-07394/advancing-artificial-intelligence-education-for-american-youth' },
+
+  { id:'uf15', jurisdiction:'us_fed', date:'2025-07-21', title:"America's AI Action Plan",
+    body:'Office of Science and Technology Policy (OSTP)', approach:'Deregulation & Innovation', type:'National Strategy Document',
+    future:false,
+    summary:"The Trump administration's comprehensive AI strategy document, fulfilling the mandate of EO 14179. Emphasized deregulation, federal land for data centers, export promotion, dismissal of most AI safety mandates, and competition with China. Explicitly rejected mandatory pre-deployment testing requirements and EU-style risk-tiered obligations. Directed agencies to review and rescind AI-related regulations.",
+    url:'' },
+
+  { id:'uf16', jurisdiction:'us_fed', date:'2025-07-28', title:'EO: Promoting the Export of the American AI Technology Stack',
+    body:'Executive Office of the President (Trump)', approach:'Export Controls & Security', type:'Executive Order',
+    future:false,
+    summary:'Executive order directing federal agencies to promote U.S. AI technology exports, streamline licensing for U.S. AI systems going to allied nations, and develop a diplomatic strategy to install American AI technology in international markets. Partly a counterweight to the restrictive AI Diffusion Rule — selective access promotion vs. adversary restriction.',
+    url:'https://www.federalregister.gov/documents/2025/07/28/2025-13640/promoting-the-export-of-the-american-ai-technology-stack' },
+
+  { id:'uf17', jurisdiction:'us_fed', date:'2025-07-28', title:'EO: Preventing Woke AI in the Federal Government',
+    body:'Executive Office of the President (Trump)', approach:'Deregulation & Innovation', type:'Executive Order',
+    future:false,
+    summary:'Executive order directing all federal agencies to refrain from using AI systems that have been "trained to express political biases or discriminatory ideologies" and requiring AI procured by the federal government to be "viewpoint neutral." Directed GSA and NIST to develop procurement standards for AI vendors serving the federal government based on these criteria.',
+    url:'https://www.federalregister.gov/documents/2025/07/28/2025-13628/preventing-woke-ai-in-the-federal-government' },
+
+  { id:'uf18', jurisdiction:'us_fed', date:'2025-09-17', title:'OSTP RFI: AI Regulatory Reform',
+    body:'Office of Science and Technology Policy (OSTP)', approach:'Deregulation & Innovation', type:'Request for Information',
+    future:false,
+    summary:'OSTP solicited public comments on which existing federal AI regulations, guidance, and reporting requirements should be rescinded, streamlined, or replaced with voluntary standards. Explicitly sought to identify Biden-era agency AI guidance that conflicted with the administration\'s pro-innovation stance. Part of a government-wide regulatory review directed by EO 14179.',
+    url:'' },
+
+  { id:'uf19', jurisdiction:'us_fed', date:'2025-12-10', title:'HHS AI Strategy',
+    body:'Department of Health and Human Services (HHS)', approach:'Sector-Specific Rules', type:'Agency Strategy Document',
+    future:false,
+    summary:'HHS released its comprehensive AI strategy governing the use and oversight of AI in healthcare, public health, and social services. Addressed algorithmic decision-making in Medicare/Medicaid reimbursement, AI in FDA-regulated medical devices, AI in public benefit eligibility determinations, and AI in clinical decision support. Established HHS-wide governance principles distinct from Trump administration\'s broader deregulatory posture.',
+    url:'' },
+
+  { id:'uf20', jurisdiction:'us_fed', date:'2025-12-16', title:'EO 14365: Ensuring a National AI Policy Framework; AI Litigation Task Force',
+    body:'Executive Office of the President (Trump)', approach:'Enforcement & Litigation', type:'Executive Order',
+    future:false,
+    summary:'Executive order asserting federal interests in a unified national AI policy framework and establishing an AI Litigation Task Force within the Department of Justice. The Task Force was directed to identify and challenge state and local AI regulations that burden AI development or conflict with federal AI policy. While EOs cannot preempt state law, this signals the administration\'s intent to use litigation to check state AI regulation. Often called the "state preemption" EO.',
+    url:'https://www.federalregister.gov/documents/2025/12/16/2025-22000/ensuring-a-national-policy-framework-for-artificial-intelligence' },
+
+  { id:'uf21', jurisdiction:'us_fed', date:'2025-12-29', title:'HHS RFI: Clinical AI and Health Data Technology',
+    body:'Department of Health and Human Services (HHS)', approach:'Sector-Specific Rules', type:'Request for Information',
+    future:false,
+    summary:'HHS/ONC request for information on AI in clinical decision support tools, electronic health record integration, and health data interoperability. Sought input on transparency requirements for AI algorithms influencing clinical care, prior authorization AI, and diagnostic AI tools. Feeds into potential future rulemaking on clinical AI oversight.',
+    url:'https://www.federalregister.gov/documents/2025/12/29/2025-29090/health-data-technology-and-interoperability-patient-engagement-information-sharing-and-ai' },
+
+  // ── U.S. STATES ─────────────────────────────────────────
+
+  { id:'us01', jurisdiction:'us_state', date:'2023-07-05', title:'NYC Local Law 144: Automated Employment Decision Tools (AEDT)',
+    body:'NYC City Council / NYC DCWP', approach:'Sector-Specific Rules', type:'Municipal Ordinance',
+    future:false,
+    summary:'The first major AI employment law in the U.S. to take effect. Requires employers and employment agencies in New York City to conduct annual independent bias audits of automated employment decision tools used to screen job candidates or current employees for promotions. Audit results must be publicly posted. Employers must notify candidates and employees in advance when AEDTs will be used and provide information on the data collected. Enforced by the NYC Dept. of Consumer and Worker Protection.',
+    url:'' },
+
+  { id:'us02', jurisdiction:'us_state', date:'2024-05-17', title:'Colorado SB 24-205: Colorado Artificial Intelligence Act',
+    body:'Colorado General Assembly / Governor Polis', approach:'Comprehensive Framework', type:'State Statute',
+    future:false,
+    summary:'The first comprehensive state AI law in the United States. Modeled on the EU AI Act\'s tiered-risk approach, it imposes obligations on developers and deployers of "high-risk AI systems" — AI that makes consequential decisions in employment, education, financial services, healthcare, housing, insurance, or legal services. Requires reasonable care to protect consumers from algorithmic discrimination, impact assessments, disclosure obligations, and incident reporting. Governor Polis signed with reservations and called for amendments; 2025 session saw multiple amendment proposals to narrow or delay provisions.',
+    url:'' },
+
+  { id:'us03', jurisdiction:'us_state', date:'2024-08-09', title:'Illinois HB 3773: AI in Employment Decisions',
+    body:'Illinois General Assembly / Governor Pritzker', approach:'Sector-Specific Rules', type:'State Statute',
+    future:false,
+    summary:'Amends the Illinois Human Rights Act to prohibit employers from using AI in a way that results in discrimination based on protected characteristics in employment decisions. Requires employers to: (1) notify employees and job applicants when AI is used in covered employment decisions; (2) disclose what characteristics or factors the AI uses to evaluate them; (3) notify workers of any available alternative selection processes. Prohibits use of ZIP codes as proxies for protected classes in AI models. Effective January 1, 2026.',
+    url:'' },
+
+  { id:'us04', jurisdiction:'us_state', date:'2024-09-19', title:'California SB 942: AI Transparency Act',
+    body:'California Legislature / Governor Newsom', approach:'Disclosure & Transparency', type:'State Statute',
+    future:false,
+    summary:'Requires large AI providers (those with 1 million or more California users) to: provide a free, publicly accessible AI detection tool; embed latent disclosures (metadata/watermarks) in AI-generated content; allow users to request disclosure of whether specific content is AI-generated. Applies to systems generating text, images, audio, or video. Key platform accountability mechanism using a transparency rather than prohibition approach. Effective January 1, 2026.',
+    url:'' },
+
+  { id:'us05', jurisdiction:'us_state', date:'2024-09-19', title:'California AB 2013: AI Training Data Transparency',
+    body:'California Legislature / Governor Newsom', approach:'Disclosure & Transparency', type:'State Statute',
+    future:false,
+    summary:'Requires developers of generative AI systems available to California residents to post documentation on their website about training datasets: categories of data, whether data was licensed or purchased, the date range of data collection, and whether personal information was included. Applies to systems deployed on or after January 1, 2022. The first U.S. law requiring training data disclosure, addressing concerns about copyright, consent, and data provenance.',
+    url:'' },
+
+  { id:'us06', jurisdiction:'us_state', date:'2025-06-12', title:'Texas HB 149: Texas Responsible AI Governance Act (TRAIGA)',
+    body:'Texas Legislature / Governor Abbott', approach:'Comprehensive Framework', type:'State Statute',
+    future:false,
+    summary:'Texas\'s comprehensive AI governance law, the second state after Colorado to enact broad AI obligations. Requires developers and deployers of high-risk AI systems to implement risk management policies, conduct algorithmic impact assessments, disclose AI use to consumers in covered sectors, and provide mechanisms for consumers to appeal or contest automated decisions. Enforcement through the Texas Attorney General (no private right of action). Modeled in part on NIST AI Risk Management Framework and Colorado SB 24-205. Effective January 1, 2026.',
+    url:'' },
+
+  { id:'us07', jurisdiction:'us_state', date:'2025-09-15', title:'California SB 53: Frontier AI Safety Act',
+    body:'California Legislature / Governor Newsom', approach:'Comprehensive Framework', type:'State Statute',
+    future:false,
+    summary:'Scaled-back successor to the vetoed SB 1047. Requires developers of covered large-scale AI models (above a compute threshold) to: implement safety and security protocols before and during deployment; conduct pre-deployment testing for catastrophic risk potential; establish whistleblower protections for employees reporting safety concerns; maintain technical documentation. Does not create a new AI regulatory agency or require government pre-approval. Narrower than SB 1047 but the most substantive U.S. safety law for foundation model developers. Effective January 1, 2026.',
+    url:'' },
+
+  // EU ─────────────────────────────────────────────────────
+
+  { id:'eu01', jurisdiction:'eu', date:'2024-08-01', title:'EU AI Act Enters into Force (Regulation 2024/1689)',
+    body:'European Parliament / Council of the EU', approach:'Comprehensive Framework', type:'EU Regulation',
+    future:false,
+    summary:'The EU Artificial Intelligence Act, the world\'s first comprehensive, binding AI governance law, entered into force on August 1, 2024 — 20 days after publication in the Official Journal (July 13, 2024). The 24-month implementation clock began. The Act establishes a four-tier risk framework: unacceptable risk (prohibited), high-risk (Annex III and I), limited risk (transparency obligations), and minimal risk (no obligations). Covers all AI systems placed on the EU market or used in the EU, regardless of provider location.',
+    url:'https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32024R1689' },
+
+  { id:'eu02', jurisdiction:'eu', date:'2025-02-02', title:'EU AI Act: Prohibited AI Practices Take Effect',
+    body:'European Commission / Member States', approach:'Enforcement & Litigation', type:'Regulation Provision In Force',
+    future:false,
+    summary:'Chapter II of the EU AI Act — prohibiting unacceptable-risk AI practices — became enforceable on February 2, 2025 (6 months after entry into force). Prohibited practices include: social scoring by public authorities, real-time remote biometric identification in public spaces (with narrow exceptions for law enforcement), AI that exploits vulnerabilities of specific groups, subliminal manipulation techniques that damage interests, and emotion recognition in workplace and educational settings. First directly enforceable obligations under the Act.',
+    url:'' },
+
+  { id:'eu03', jurisdiction:'eu', date:'2025-02-02', title:'EU AI Act: AI Literacy Obligations Take Effect',
+    body:'European Commission / Member States', approach:'Standards & Frameworks', type:'Regulation Provision In Force',
+    future:false,
+    summary:'Article 4 of the EU AI Act — requiring providers and deployers to ensure their staff and users have sufficient AI literacy to use AI systems appropriately — became enforceable on February 2, 2025. Providers and deployers must ensure individuals involved in AI deployment have adequate technical knowledge, skills, and authority to understand AI behavior and risks. A cross-cutting obligation applying to all AI use in the EU, not limited to high-risk applications.',
+    url:'' },
+
+  { id:'eu04', jurisdiction:'eu', date:'2025-02-15', title:'EU AI Office Becomes Operational',
+    body:'European Commission (DG CONNECT)', approach:'Institutional Setup', type:'Institutional Development',
+    future:false,
+    summary:'The EU AI Office, established within the European Commission, became operational in early 2025. It serves as the central EU-level body overseeing general-purpose AI models and coordinating national enforcement. Responsible for: GPAI model supervision, maintaining and updating the GPAI Code of Practice, investigating systemic-risk GPAI models, and coordinating with National Competent Authorities across member states. Budget and staffing were subject to political negotiation in early 2025.',
+    url:'https://digital-strategy.ec.europa.eu/en/policies/ai-office' },
+
+  { id:'eu05', jurisdiction:'eu', date:'2025-05-20', title:'GPAI Code of Practice: Final Draft Published',
+    body:'EU AI Office (Multi-Stakeholder Process)', approach:'Standards & Frameworks', type:'Voluntary Code / Standard',
+    future:false,
+    summary:'The EU AI Office published the final draft of the General-Purpose AI (GPAI) Code of Practice, the voluntary compliance mechanism for GPAI model providers. Developed through a multi-stakeholder process involving approximately 1,000 participants. Covers: transparency and documentation obligations, copyright and training data compliance summaries, systemic risk assessments for models above the 10²⁵ FLOPs compute threshold, adversarial testing protocols, and incident reporting. Compliance with the Code creates a presumption of conformity with the GPAI obligations in the AI Act.',
+    url:'' },
+
+  { id:'eu06', jurisdiction:'eu', date:'2025-08-02', title:'EU AI Act: GPAI Model Obligations Become Enforceable',
+    body:'EU AI Office / European Commission', approach:'Comprehensive Framework', type:'Regulation Provision In Force',
+    future:false,
+    summary:'Title VIII of the EU AI Act (Articles 51–56) governing General-Purpose AI models became enforceable on August 2, 2025 — 12 months after entry into force. Obligations for all GPAI model providers: technical documentation, copyright compliance summaries, and (for systemic-risk models above 10²⁵ FLOPs) adversarial testing, incident reporting to the AI Office, cybersecurity measures, and energy consumption reporting. Major AI developers worldwide affected.',
+    url:'' },
+
+  { id:'eu07', jurisdiction:'eu', date:'2025-08-15', title:'EU AI Office: Fully Operational with Full Staffing',
+    body:'European Commission', approach:'Institutional Setup', type:'Institutional Development',
+    future:false,
+    summary:'The EU AI Office reached full operational capacity with complete staffing for all functional units: GPAI model supervision, national authority coordination, the scientific panel of independent experts, and the European AI Board secretariat. The Office began receiving technical documentation submissions from GPAI model providers as required under the newly applicable Title VIII obligations.',
+    url:'' },
+
+  { id:'eu08', jurisdiction:'eu', date:'2025-11-12', title:'Digital Omnibus Simplification Package: AI Act Amendments Proposed',
+    body:'European Commission', approach:'Comprehensive Framework', type:'Legislative Proposal',
+    future:false,
+    summary:'As part of its broader "Digital Omnibus" competitiveness agenda, the European Commission proposed targeted simplifications to the EU AI Act aimed at reducing SME and startup compliance burdens. Proposals included: raising thresholds for registration requirements, adjusting the list of high-risk application categories, streamlining conformity assessment procedures for low-volume deployers, and delaying certain implementation deadlines. As of late 2025, amendments were under legislative deliberation and had not yet been formally adopted.',
+    url:'' },
+
+  { id:'eu09', jurisdiction:'eu', date:'2026-08-02', title:'EU AI Act: High-Risk System Obligations Fully Apply (Annex III)',
+    body:'European Commission / National Competent Authorities', approach:'Comprehensive Framework', type:'Regulation Provision In Force',
+    future:true,
+    summary:'[FUTURE MILESTONE] On August 2, 2026 (24 months after entry into force), the full suite of high-risk AI obligations under Annex III become enforceable. Covered sectors: biometric identification, critical infrastructure, education, employment, essential services (credit, benefits), law enforcement, migration/border control, and administration of justice. Obligations: risk management, data governance, technical documentation, human oversight, accuracy/robustness requirements, conformity assessment, and registration in the EU high-risk AI database. Member states must have designated National Competent Authorities.',
+    url:'' },
+
+  { id:'eu10', jurisdiction:'eu', date:'2027-08-02', title:'EU AI Act: Full Enforcement Including Annex I Sectoral AI',
+    body:'European Commission / Member States', approach:'Enforcement & Litigation', type:'Regulation Provision In Force',
+    future:true,
+    summary:'[FUTURE MILESTONE] Full enforcement of the EU AI Act including AI systems governed by existing EU sectoral safety legislation listed in Annex I (medical devices, machinery, aviation, vehicles, toys). These systems receive an extra year — 36 months from entry into force — to adapt to AI Act requirements alongside their existing sectoral obligations. Penalties: up to €35M or 7% of global annual turnover for prohibited practice violations.',
+    url:'' },
+
+  // SOUTH KOREA ────────────────────────────────────────────
+
+  { id:'kr01', jurisdiction:'korea', date:'2024-12-26', title:'South Korea AI Basic Act Passes National Assembly (Law No. 20676)',
+    body:'National Assembly of the Republic of Korea', approach:'Comprehensive Framework', type:'National Statute',
+    future:false,
+    summary:'The Framework Act on the Promotion of Artificial Intelligence and Establishing Foundations for Its Trustworthiness passed the Korean National Assembly on December 26, 2024, making South Korea the second jurisdiction after the EU to adopt a comprehensive, binding AI governance framework. The Act defines "high-impact AI" (sector and rights-based categorization) and "high-performance AI" (compute-threshold based), establishes obligations for providers and deployers, requires transparency for synthetic content (deepfakes), and creates the National AI Commission under the President.',
+    url:'' },
+
+  { id:'kr02', jurisdiction:'korea', date:'2025-01-21', title:'AI Basic Act Signed into Law (Promulgated)',
+    body:"President's Office / MSIT", approach:'Comprehensive Framework', type:'National Statute (Promulgated)',
+    future:false,
+    summary:'The AI Basic Act was officially promulgated as Law No. 20676 on January 21, 2025. Entry into force was set for January 22, 2026 — a 13-month delayed implementation period allowing the Ministry of Science and ICT (MSIT) to develop the Presidential Enforcement Decree specifying definitional thresholds, procedural requirements, and penalty schedules. The Act\'s structure follows a framework law model: principles and obligations in statute; operative detail in subordinate regulations.',
+    url:'' },
+
+  { id:'kr03', jurisdiction:'korea', date:'2025-06-01', title:'AI Enforcement Decree: Public Consultation and Draft Release',
+    body:'Ministry of Science and ICT (MSIT)', approach:'Standards & Frameworks', type:'Presidential Decree (Draft)',
+    future:false,
+    summary:'MSIT released the draft Presidential Enforcement Decree for public consultation in mid-2025, specifying the operational details of the AI Basic Act: compute thresholds for "high-performance AI" classification (analogous in structure to the EU\'s 10²⁵ FLOPs threshold for GPAI systemic risk), documentation and conformity assessment procedures for high-impact AI providers, incident reporting timelines, and the scope of MSIT\'s investigation authority. The final Decree was to be finalized before the Act\'s January 2026 effective date.',
+    url:'' },
+
+  { id:'kr04', jurisdiction:'korea', date:'2025-07-15', title:'National AI Commission Established',
+    body:"President's Office / MSIT", approach:'Institutional Setup', type:'Institutional Development',
+    future:false,
+    summary:'The Presidential AI Committee (National AI Commission) was formally established under the AI Basic Act, chaired by the President with MSIT as the lead ministry for AI regulation. The Commission coordinates AI policy across ministries, advises on the Enforcement Decree, and serves as Korea\'s primary interministerial AI governance body. MSIT retains operational regulatory authority over AI providers and deployers.',
+    url:'' },
+
+  { id:'kr05', jurisdiction:'korea', date:'2026-01-22', title:'AI Basic Act Enters into Force',
+    body:'Ministry of Science and ICT (MSIT)', approach:'Comprehensive Framework', type:'Law Effective Date',
+    future:true,
+    summary:'[FUTURE MILESTONE — passed January 22, 2026] The AI Basic Act became legally effective on January 22, 2026. Providers of high-impact and high-performance AI systems must begin meeting disclosure, transparency, conformity assessment, and human oversight obligations. A one-year grace period applies to many compliance obligations, with full penalties operational from approximately January 2027. Foreign companies affecting the Korean market are subject to extraterritorial application; domestic representative requirements as specified in the Enforcement Decree.',
+    url:'' },
+];
+
+// ═══════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════
+let currentFilter = 'all';
+let currentApproach = 'all';
+let currentPage = 1;
+const PAGE_SIZE = 15;
+
+const J_LABELS = { us_fed:'U.S. Federal', us_state:'U.S. States', eu:'European Union', korea:'South Korea' };
+const J_COLORS = { us_fed:'#3b82f6', us_state:'#f59e0b', eu:'#10b981', korea:'#f43f5e' };
+
+// ═══════════════════════════════════════════════════════════
+// FILTER & RENDER
+// ═══════════════════════════════════════════════════════════
+function filteredActions() {
+  return ACTIONS.filter(a => {
+    if (currentFilter !== 'all' && a.jurisdiction !== currentFilter) return false;
+    if (currentApproach !== 'all' && a.approach !== currentApproach) return false;
+    return true;
+  }).sort((a, b) => b.date.localeCompare(a.date));
+}
+
+function updateStats() {
+  const fa = filteredActions();
+  document.getElementById('stat-total').textContent = fa.length;
+  document.getElementById('stat-fed').textContent   = ACTIONS.filter(a=>a.jurisdiction==='us_fed').length;
+  document.getElementById('stat-state').textContent = ACTIONS.filter(a=>a.jurisdiction==='us_state').length;
+  document.getElementById('stat-eu').textContent    = ACTIONS.filter(a=>a.jurisdiction==='eu').length;
+  document.getElementById('stat-korea').textContent = ACTIONS.filter(a=>a.jurisdiction==='korea').length;
+}
+
+function renderTimeline() {
+  const items = filteredActions();
+  const total = items.length;
+  const pageItems = items.slice((currentPage-1)*PAGE_SIZE, currentPage*PAGE_SIZE);
+  const list = document.getElementById('timeline-list');
+  list.innerHTML = '';
+  pageItems.forEach(a => {
+    const el = document.createElement('div');
+    el.className = 'tl-item' + (a.future ? ' tl-future' : '');
+    el.innerHTML = `
+      <div class="tl-dot" style="background:${J_COLORS[a.jurisdiction]}"></div>
+      <div class="tl-date">${formatDate(a.date)}</div>
+      <div class="tl-content">
+        <div class="tl-title">${a.title}</div>
+        <div class="tl-meta">${a.body} · ${a.approach}</div>
+      </div>
+      <div class="tl-badge ${a.jurisdiction.replace('us_','')}">${J_LABELS[a.jurisdiction]}</div>
+    `;
+    el.addEventListener('click', () => openModal(a));
+    list.appendChild(el);
+  });
+  renderPagination(total);
+}
+
+function renderPagination(total) {
+  const pages = Math.ceil(total / PAGE_SIZE);
+  const pg = document.getElementById('pagination');
+  pg.innerHTML = '';
+  if (pages <= 1) return;
+
+  const info = document.createElement('span');
+  info.id = 'page-info';
+  info.textContent = `${total} actions`;
+
+  const prev = document.createElement('button');
+  prev.className = 'page-btn';
+  prev.textContent = '← Prev';
+  prev.disabled = currentPage === 1;
+  prev.onclick = () => { currentPage--; renderTimeline(); };
+
+  const next = document.createElement('button');
+  next.className = 'page-btn';
+  next.textContent = 'Next →';
+  next.disabled = currentPage === pages;
+  next.onclick = () => { currentPage++; renderTimeline(); };
+
+  pg.appendChild(info);
+  pg.appendChild(prev);
+  for (let i = 1; i <= pages; i++) {
+    const btn = document.createElement('button');
+    btn.className = 'page-btn' + (i === currentPage ? ' active' : '');
+    btn.textContent = i;
+    btn.onclick = ((_i) => () => { currentPage = _i; renderTimeline(); })(i);
+    pg.appendChild(btn);
+  }
+  pg.appendChild(next);
+}
+
+function formatDate(d) {
+  const dt = new Date(d + 'T12:00:00');
+  return dt.toLocaleDateString('en-US', { month:'short', year:'numeric', day:'numeric' });
+}
+
+// ═══════════════════════════════════════════════════════════
+// MODAL
+// ═══════════════════════════════════════════════════════════
+function openModal(a) {
+  document.getElementById('modal-title').textContent = a.title;
+  document.getElementById('modal-jurisdiction').textContent = J_LABELS[a.jurisdiction];
+  document.getElementById('modal-body-field').textContent = a.body;
+  document.getElementById('modal-date').textContent = formatDate(a.date) + (a.future ? '  [Future Milestone]' : '');
+  document.getElementById('modal-approach').textContent = a.approach;
+  document.getElementById('modal-type').textContent = a.type;
+  document.getElementById('modal-summary').textContent = a.summary;
+  const urlField = document.getElementById('modal-url-field');
+  const urlLink = document.getElementById('modal-url');
+  if (a.url) {
+    urlLink.href = a.url;
+    urlLink.textContent = '→ View source document';
+    urlField.style.display = '';
+  } else {
+    urlField.style.display = 'none';
+  }
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+document.getElementById('modal-close').addEventListener('click', () => {
+  document.getElementById('modal-overlay').classList.remove('open');
+});
+document.getElementById('modal-overlay').addEventListener('click', (e) => {
+  if (e.target === document.getElementById('modal-overlay'))
+    document.getElementById('modal-overlay').classList.remove('open');
+});
+
+// ═══════════════════════════════════════════════════════════
+// FILTER TABS
+// ═══════════════════════════════════════════════════════════
+document.querySelectorAll('.filter-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFilter = btn.dataset.filter;
+    currentPage = 1;
+    updateStats();
+    renderTimeline();
+    updateCharts();
+  });
+});
+
+document.getElementById('approach-select').addEventListener('change', (e) => {
+  currentApproach = e.target.value;
+  currentPage = 1;
+  renderTimeline();
+});
+
+// ═══════════════════════════════════════════════════════════
+// CHARTS
+// ═══════════════════════════════════════════════════════════
+const QUARTERS = [
+  'Q3 2023','Q1 2024','Q2 2024','Q3 2024','Q4 2024',
+  'Q1 2025','Q2 2025','Q3 2025','Q4 2025','Q1 2026'
+];
+
+function getQuarter(date) {
+  const [y, m] = date.split('-').map(Number);
+  const q = Math.ceil(m / 3);
+  return `Q${q} ${y}`;
+}
+
+function buildTimelineData(jFilter) {
+  const counts = { us_fed:{}, us_state:{}, eu:{}, korea:{} };
+  QUARTERS.forEach(q => {
+    Object.keys(counts).forEach(j => counts[j][q] = 0);
+  });
+  ACTIONS.forEach(a => {
+    if (jFilter !== 'all' && a.jurisdiction !== jFilter) return;
+    const q = getQuarter(a.date);
+    if (counts[a.jurisdiction] && counts[a.jurisdiction][q] !== undefined)
+      counts[a.jurisdiction][q]++;
+  });
+  return counts;
+}
+
+function buildApproachData(jFilter) {
+  const approaches = {};
+  ACTIONS.forEach(a => {
+    if (jFilter !== 'all' && a.jurisdiction !== jFilter) return;
+    approaches[a.approach] = (approaches[a.approach] || 0) + 1;
+  });
+  return approaches;
+}
+
+let timelineChartObj = null;
+let approachChartObj = null;
+
+function initCharts() {
+  const ctx1 = document.getElementById('timelineChart').getContext('2d');
+  const ctx2 = document.getElementById('approachChart').getContext('2d');
+
+  const counts = buildTimelineData('all');
+  timelineChartObj = new Chart(ctx1, {
+    type: 'bar',
+    data: {
+      labels: QUARTERS,
+      datasets: [
+        { label:'U.S. Federal', data: QUARTERS.map(q=>counts.us_fed[q]||0), backgroundColor:'#3b82f6cc', borderRadius:3 },
+        { label:'U.S. States',  data: QUARTERS.map(q=>counts.us_state[q]||0), backgroundColor:'#f59e0bcc', borderRadius:3 },
+        { label:'EU',           data: QUARTERS.map(q=>counts.eu[q]||0), backgroundColor:'#10b981cc', borderRadius:3 },
+        { label:'South Korea',  data: QUARTERS.map(q=>counts.korea[q]||0), backgroundColor:'#f43f5ecc', borderRadius:3 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color:'#8b949e', font:{ family:'DM Sans', size:12 } } } },
+      scales: {
+        x: { stacked:true, ticks:{color:'#8b949e',font:{family:'JetBrains Mono',size:10}}, grid:{color:'#21262d'} },
+        y: { stacked:true, ticks:{color:'#8b949e',font:{family:'JetBrains Mono',size:10}}, grid:{color:'#21262d'}, beginAtZero:true }
+      }
+    }
+  });
+
+  const appr = buildApproachData('all');
+  const apprLabels = Object.keys(appr).sort((a,b)=>appr[b]-appr[a]);
+  approachChartObj = new Chart(ctx2, {
+    type: 'bar',
+    data: {
+      labels: apprLabels,
+      datasets: [{
+        label: 'Actions',
+        data: apprLabels.map(k=>appr[k]),
+        backgroundColor: ['#3b82f6','#f59e0b','#10b981','#f43f5e','#8b5cf6','#ec4899','#06b6d4','#84cc16','#f97316'],
+        borderRadius: 3,
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display:false } },
+      scales: {
+        x: { ticks:{color:'#8b949e',font:{family:'JetBrains Mono',size:10}}, grid:{color:'#21262d'}, beginAtZero:true },
+        y: { ticks:{color:'#8b949e',font:{family:'DM Sans',size:11}, maxRotation:0 }, grid:{color:'#21262d'} }
+      }
+    }
+  });
+}
+
+function updateCharts() {
+  const counts = buildTimelineData(currentFilter);
+  ['us_fed','us_state','eu','korea'].forEach((j,i) => {
+    timelineChartObj.data.datasets[i].data = QUARTERS.map(q=>counts[j][q]||0);
+  });
+  timelineChartObj.update();
+
+  const appr = buildApproachData(currentFilter);
+  const apprLabels = Object.keys(appr).sort((a,b)=>appr[b]-appr[a]);
+  approachChartObj.data.labels = apprLabels;
+  approachChartObj.data.datasets[0].data = apprLabels.map(k=>appr[k]);
+  approachChartObj.update();
+}
+
+// ═══════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════
+updateStats();
+renderTimeline();
+initCharts();
+</script>
+</body>
+</html>
